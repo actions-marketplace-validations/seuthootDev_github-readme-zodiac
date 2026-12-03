@@ -13,19 +13,34 @@ function headers() {
 }
 
 async function gh(path) {
-  const res = await fetch(`${GITHUB_API}${path}`, { headers: headers() });
-  if (res.status === 404) {
-    const err = new Error("GitHub user not found");
-    err.statusCode = 404;
+  let statusCode = 502;
+  try {
+    const res = await fetch(`${GITHUB_API}${path}`, { headers: headers() });
+    if (res.status === 404) {
+      statusCode = 404;
+      throw new Error("GitHub user not found");
+    }
+    if (!res.ok) {
+      if (res.status === 403 || res.status === 429) statusCode = 429;
+      const body = await res.text();
+      throw new Error(`GitHub API error (${res.status}): ${body.slice(0, 200)}`);
+    }
+    return await res.json();
+  } catch (cause) {
+    const err = new Error(cause instanceof Error ? cause.message : String(cause), { cause });
+    err.statusCode = statusCode;
     throw err;
   }
-  if (!res.ok) {
-    const body = await res.text();
-    const err = new Error(`GitHub API error (${res.status}): ${body.slice(0, 200)}`);
-    err.statusCode = res.status === 403 ? 429 : 502;
-    throw err;
+}
+
+/** Short text for a card; retain the original upstream message for server logs. */
+export function friendlyErrorMessage(err) {
+  switch (err?.statusCode) {
+    case 404: return "GitHub user not found";
+    case 429: return "GitHub rate limit reached — try again later";
+    case 502: return "GitHub is unavailable right now";
+    default: return "Unexpected error";
   }
-  return res.json();
 }
 
 /**
