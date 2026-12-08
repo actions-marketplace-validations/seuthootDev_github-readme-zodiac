@@ -9,28 +9,13 @@ import { calculateStats } from "../src/lib/stats.js";
 import { dailyForecast } from "../src/lib/forecast.js";
 import { renderZodiacCard } from "../src/render/card.js";
 import { mercuryRetrograde } from "../src/lib/retrograde.js";
-
-function sendSvg(res, svg, cacheSeconds = 14400) {
-  res.setHeader("Content-Type", "image/svg+xml; charset=utf-8");
-  res.setHeader(
-    "Cache-Control",
-    `public, max-age=${cacheSeconds}, s-maxage=${cacheSeconds}`,
-  );
-  res.status(200).send(svg);
-}
-
-function sendErrorSvg(res, status, message) {
-  const text = message.length > 60 ? `${message.slice(0, 59)}…` : message;
-  const svg = `<?xml version="1.0" encoding="UTF-8"?>
-<svg width="600" height="300" xmlns="http://www.w3.org/2000/svg">
-  <rect width="600" height="300" rx="16" fill="#141018"/>
-  <text x="40" y="140" fill="#f0a0a0" font-size="20" font-family="Georgia, serif">Zodiac card error</text>
-  <text x="40" y="175" fill="#c8b8c0" font-size="14" font-family="Georgia, serif">${escapeAttr(text)}</text>
-</svg>`;
-  res.setHeader("Content-Type", "image/svg+xml; charset=utf-8");
-  res.setHeader("Cache-Control", "no-store");
-  res.status(status).send(svg);
-}
+import {
+  parseWidth,
+  sanitizeText,
+  sendErrorSvg,
+  sendSvg,
+  USERNAME_RE,
+} from "../src/lib/respond.js";
 
 export default async function handler(req, res) {
   if (req.method && req.method !== "GET") {
@@ -50,7 +35,7 @@ export default async function handler(req, res) {
     if (!username) {
       return sendErrorSvg(res, 400, "Missing ?username= parameter");
     }
-    if (!/^[a-zA-Z0-9-]{1,39}$/.test(username)) {
+    if (!USERNAME_RE.test(username)) {
       return sendErrorSvg(res, 400, "Invalid GitHub username");
     }
     const paramError = validateZodiacParams({ sign, birthdate });
@@ -90,28 +75,4 @@ export default async function handler(req, res) {
     console.error("Zodiac card error:", err?.message);
     return sendErrorSvg(res, err?.statusCode || 500, friendlyErrorMessage(err));
   }
-}
-
-function escapeAttr(str) {
-  return String(str)
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;");
-}
-
-function sanitizeText(value, maxLen) {
-  if (value == null || value === "") return "";
-  return String(value)
-    .replace(/[\u0000-\u001f\u007f]/g, "")
-    .trim()
-    .slice(0, maxLen);
-}
-
-/** Optional ?width=240..900 (default handled in renderer = 360). */
-function parseWidth(value) {
-  if (value == null || value === "") return undefined;
-  const n = Number(value);
-  if (!Number.isFinite(n)) return undefined;
-  return Math.max(240, Math.min(900, Math.round(n)));
 }

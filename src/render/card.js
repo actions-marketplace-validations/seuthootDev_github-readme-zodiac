@@ -10,7 +10,7 @@ const HEIGHT = 320;
 /** Default on-page size — compact README card (override with ?width=). */
 const DEFAULT_DISPLAY_WIDTH = 360;
 
-function escapeXml(str) {
+export function escapeXml(str) {
   return String(str ?? "")
     .replace(/&/g, "&amp;")
     .replace(/</g, "&lt;")
@@ -27,7 +27,7 @@ function clamp(n, min = 0, max = 100) {
   return Math.max(min, Math.min(max, n));
 }
 
-function wrapText(text, maxChars, maxLines = 3) {
+export function wrapText(text, maxChars, maxLines = 3) {
   const words = String(text || "").split(/\s+/).filter(Boolean);
   if (!words.length) return [];
   const lines = [];
@@ -47,12 +47,12 @@ function wrapText(text, maxChars, maxLines = 3) {
 }
 
 /** Rough text width for pill sizing (no font metrics in SVG strings). */
-function textWidth(str, fontSize, factor = 0.6) {
+export function textWidth(str, fontSize, factor = 0.6) {
   return String(str).length * fontSize * factor;
 }
 
 /** Soft 4-point sparkle centered at (x, y). */
-function sparklePath(x, y, r) {
+export function sparklePath(x, y, r) {
   const p = (n) => n.toFixed(1);
   return `M${p(x)},${p(y - r)} Q${p(x)},${p(y)} ${p(x + r)},${p(y)} Q${p(x)},${p(y)} ${p(x)},${p(y + r)} Q${p(x)},${p(y)} ${p(x - r)},${p(y)} Q${p(x)},${p(y)} ${p(x)},${p(y - r)} Z`;
 }
@@ -63,7 +63,7 @@ function heartPath(x, y, s) {
 }
 
 /** Background confetti: sparkles, hearts and dots that gently twinkle. */
-function renderConfetti(seed, colors) {
+export function renderConfetti(seed, colors) {
   const rand = seededRandom(`confetti-${seed}`);
   const parts = [];
   for (let i = 0; i < 26; i++) {

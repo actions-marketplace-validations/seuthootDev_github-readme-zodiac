@@ -8,7 +8,7 @@
   "scripts": {
     "start": "node scripts/local-server.js",
     "dev": "node scripts/local-server.js",
-    "test": "node --test src/lib/stats.test.js src/lib/zodiac.test.js src/lib/github.test.js src/lib/forecast.test.js src/lib/retrograde.test.js src/gist/render.test.js src/render/card.test.js test/profile.test.js",
+    "test": "node --test src/lib/stats.test.js src/lib/zodiac.test.js src/lib/github.test.js src/lib/forecast.test.js src/lib/retrograde.test.js src/lib/compat.test.js src/gist/render.test.js src/render/card.test.js src/render/compat.test.js test/profile.test.js test/compat.test.js",
     "gist": "node scripts/update-gist.js",
     "extract-signs": "python scripts/extract-zodiac-signs.py",
     "extract-signs:glyph": "python scripts/extract-zodiac-signs.py glyph",

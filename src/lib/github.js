@@ -82,6 +82,12 @@ function guessRole(languages) {
   return map[top] || "Software Dev";
 }
 
+/** Login + display name only: one REST call (the compatibility card needs no stats). */
+export async function fetchGitHubUser(username) {
+  const user = await gh(`/users/${encodeURIComponent(username)}`);
+  return { username: user.login, name: user.name || user.login };
+}
+
 export async function fetchGitHubProfile(username) {
   const user = await gh(`/users/${encodeURIComponent(username)}`);
   const repos = await gh(

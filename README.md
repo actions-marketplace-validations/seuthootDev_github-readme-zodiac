@@ -60,6 +60,42 @@ Sister project (Asian zodiac): [github-readme-chinese-zodiac](https://github.com
 
 ---
 
+## Compatibility card
+
+How well do two developers pair? Put both logins in one URL and get their signs side by side, the **aspect** between them, an element pairing, a 0–100 score and a one-liner.
+
+![Zodiac compatibility](https://github-readme-zodiac.vercel.app/api/compat?user1=seuthootDev&user2=octocat)
+
+```md
+[![Zodiac compatibility](https://github-readme-zodiac.vercel.app/api/compat?user1=YOUR_USERNAME&user2=FRIEND_USERNAME)](https://github.com/seuthootDev/github-readme-zodiac)
+```
+
+| Param | Description |
+|-------|-------------|
+| `user1`, `user2` | GitHub usernames (**required**; `@name` and profile URLs work too) |
+| `sign1`, `sign2` | Force a sign: `aries` … `pisces` |
+| `birthdate1`, `birthdate2` | `YYYY-MM-DD` |
+| `name1`, `name2` | Override the name shown for each user |
+| `width` | Display width in px (`240`–`900`, default **`480`**) |
+
+Without `sign`/`birthdate`, each user gets the same star-seed sign as their single card.
+
+**How the score works** (see [`src/lib/compat.js`](src/lib/compat.js)):
+
+| Signs apart | Aspect | Relation | Base |
+|---|---|---|---|
+| 0 | Conjunction | harmonious (same sign) | 82 |
+| 1 | Semi-sextile | neutral | 62 |
+| 2 | Sextile | harmonious | 84 |
+| 3 | Square | creative tension | 46 |
+| 4 | Trine | harmonious | 90 |
+| 5 | Quincunx | neutral | 56 |
+| 6 | Opposition | opposites attract | 72 |
+
+Elements (fire: Aries/Leo/Sagittarius, earth: Taurus/Virgo/Capricorn, air: Gemini/Libra/Aquarius, water: Cancer/Scorpio/Pisces) add a bonus: same element **+6**, fire + air or earth + water **+4**, fire + earth or air + water **0**, earth + air **−2**, fire + water **−4**. A small "chemistry" nudge of −3 to +3, hashed from both logins, keeps pairs with the same two signs from all looking alike. Swapping `user1` and `user2` gives the same score.
+
+---
+
 ## Bonus: pin it as a Gist
 
 Prefer your profile **Pins** over the README? This repo is also a [GitHub Action](https://github.com/marketplace/actions/zodiac-dev-card-gist) that keeps a text version of the card in a pinned Gist — no fork needed.
@@ -182,6 +218,7 @@ Your workflow → this Action
 
 ```
 README image URL → Vercel /api/card → GitHub API → Zodiac + stats → SVG
+README image URL → Vercel /api/compat → GitHub API (2 users) → signs + aspect + score → SVG
 ```
 
 ## Local development
@@ -213,6 +250,7 @@ scripts/preview-all-gists.js
 scripts/extract-zodiac-signs.py
 src/gist/
 api/card.js
+api/compat.js                 # compatibility card
 public/index.html
 ```
 
@@ -247,6 +285,7 @@ Third-party artwork remains under its Magnific license (see certificates above);
 - [x] Marketplace Action for pins (no fork)
 - [ ] Pin constellation ASCII closer to real figures ([help wanted](CONTRIBUTING.md#help-wanted-pinned-gist-polish-highest-priority))
 - [x] Daily dev forecast + GraphQL contributions / streak
+- [x] Compatibility card for two developers
 - [ ] Optional self-host docs for high SVG traffic
 
 ---
