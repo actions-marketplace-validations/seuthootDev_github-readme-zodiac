@@ -46,4 +46,15 @@ export function parseWidth(value) {
   return Math.max(240, Math.min(900, Math.round(n)));
 }
 
+const DEFAULT_CACHE_SECONDS = 14400;
+const MAX_CACHE_SECONDS = 86400;
+
+/** Optional ?cache_seconds=14400..86400 (clamped, default 14400). */
+export function parseCacheSeconds(value) {
+  if (value == null || value === "") return DEFAULT_CACHE_SECONDS;
+  const n = Number(value);
+  if (!Number.isFinite(n)) return DEFAULT_CACHE_SECONDS;
+  return Math.max(DEFAULT_CACHE_SECONDS, Math.min(MAX_CACHE_SECONDS, Math.round(n)));
+}
+
 export const USERNAME_RE = /^[a-zA-Z0-9-]{1,39}$/;

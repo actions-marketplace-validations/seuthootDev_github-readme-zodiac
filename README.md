@@ -45,6 +45,7 @@ That's it — no fork, no token, no setup. Your sign comes from `birthdate` (or 
 | `name` | Override display name |
 | `role` | Override role |
 | `width` | Display width in px (`240`–`900`, default **`360`**) |
+| `cache_seconds` | Cache TTL in seconds (`14400`–`86400`, default **`14400`**) |
 
 ```md
 [![Developer Zodiac](https://github-readme-zodiac.vercel.app/api/card?username=seuthootDev)](https://github.com/seuthootDev/github-readme-zodiac)
@@ -77,6 +78,7 @@ How well do two developers pair? Put both logins in one URL and get their signs 
 | `birthdate1`, `birthdate2` | `YYYY-MM-DD` |
 | `name1`, `name2` | Override the name shown for each user |
 | `width` | Display width in px (`240`–`900`, default **`480`**) |
+| `cache_seconds` | Cache TTL in seconds (`14400`–`86400`, default **`14400`**) |
 
 Without `sign`/`birthdate`, each user gets the same star-seed sign as their single card.
 

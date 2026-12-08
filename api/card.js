@@ -10,6 +10,7 @@ import { dailyForecast } from "../src/lib/forecast.js";
 import { renderZodiacCard } from "../src/render/card.js";
 import { mercuryRetrograde } from "../src/lib/retrograde.js";
 import {
+  parseCacheSeconds,
   parseWidth,
   sanitizeText,
   sendErrorSvg,
@@ -31,6 +32,7 @@ export default async function handler(req, res) {
     const role = sanitizeText(url.searchParams.get("role"), 40);
     const name = sanitizeText(url.searchParams.get("name"), 32);
     const width = parseWidth(url.searchParams.get("width"));
+    const cacheSeconds = parseCacheSeconds(url.searchParams.get("cache_seconds"));
 
     if (!username) {
       return sendErrorSvg(res, 400, "Missing ?username= parameter");
@@ -70,7 +72,7 @@ export default async function handler(req, res) {
       meta: { source, width, retrograde: mercuryRetrograde() },
     });
 
-    return sendSvg(res, svg);
+    return sendSvg(res, svg, cacheSeconds);
   } catch (err) {
     console.error("Zodiac card error:", err?.message);
     return sendErrorSvg(res, err?.statusCode || 500, friendlyErrorMessage(err));

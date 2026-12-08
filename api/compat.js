@@ -7,6 +7,7 @@ import { resolveZodiac, validateZodiacParams } from "../src/lib/zodiac.js";
 import { computeCompatibility } from "../src/lib/compat.js";
 import { renderCompatCard } from "../src/render/compat.js";
 import {
+  parseCacheSeconds,
   parseWidth,
   sanitizeText,
   sendErrorSvg,
@@ -44,6 +45,7 @@ export default async function handler(req, res) {
     const url = new URL(req.url, `http://${req.headers.host || "localhost"}`);
     const people = [readPerson(url.searchParams, 1), readPerson(url.searchParams, 2)];
     const width = parseWidth(url.searchParams.get("width"));
+    const cacheSeconds = parseCacheSeconds(url.searchParams.get("cache_seconds"));
 
     for (const [i, person] of people.entries()) {
       const error = personError(person, i + 1);
@@ -72,7 +74,7 @@ export default async function handler(req, res) {
       meta: { width },
     });
 
-    return sendSvg(res, svg);
+    return sendSvg(res, svg, cacheSeconds);
   } catch (err) {
     console.error("Zodiac compat error:", err?.message);
     return sendErrorSvg(res, err?.statusCode || 500, friendlyErrorMessage(err), ERROR_TITLE);
