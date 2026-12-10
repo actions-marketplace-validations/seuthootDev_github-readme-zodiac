@@ -1,5 +1,5 @@
 import { fetchGitHubProfile } from "../src/lib/github.js";
-import { resolveZodiac } from "../src/lib/zodiac.js";
+import { resolveZodiac, validateZodiacParams } from "../src/lib/zodiac.js";
 import { calculateStats } from "../src/lib/stats.js";
 import { renderGistCard, gistFilename } from "../src/gist/render.js";
 
@@ -90,6 +90,14 @@ async function main() {
     process.exit(1);
   }
 
+  const birthdate = setting("birthdate", "BIRTHDATE");
+  const sign = setting("sign", "SIGN");
+  const paramError = validateZodiacParams({ sign, birthdate });
+  if (paramError) {
+    console.error(paramError);
+    process.exit(1);
+  }
+
   // Prefer GH_TOKEN for gist writes; also use it for higher rate limits when fetching
   process.env.GITHUB_TOKEN = token;
 
@@ -98,8 +106,6 @@ async function main() {
     token,
     setting("username", "ZODIAC_USERNAME", "GH_USER"),
   );
-  const birthdate = setting("birthdate", "BIRTHDATE");
-  const sign = setting("sign", "SIGN");
   const name = setting("name", "NAME");
   const role = setting("role", "ROLE");
 
