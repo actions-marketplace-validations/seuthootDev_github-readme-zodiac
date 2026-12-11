@@ -60,6 +60,31 @@ describe("renderZodiacCard forecast and activity", () => {
   });
 });
 
+describe("renderZodiacCard source label", () => {
+  const input = {
+    profile: { username: "alice", languages: [] },
+    zodiac: signs[0],
+    stats: { builder: 1, explorer: 1, debugger: 1 },
+  };
+
+  it("says the sign was chosen when it came from sign=", () => {
+    const svg = renderZodiacCard({ ...input, meta: { source: "param" } });
+    assert.match(svg, /chosen sign/);
+    assert.doesNotMatch(svg, /mapped by/);
+  });
+
+  it("keeps the birthdate and star-seed labels", () => {
+    assert.match(
+      renderZodiacCard({ ...input, meta: { source: "birthdate" } }),
+      /mapped by birthdate/,
+    );
+    assert.match(
+      renderZodiacCard({ ...input, meta: { source: "username" } }),
+      /mapped by star-seed/,
+    );
+  });
+});
+
 describe("Mercury retrograde orbit", () => {
   const input = {
     profile: { username: "alice", languages: [] },

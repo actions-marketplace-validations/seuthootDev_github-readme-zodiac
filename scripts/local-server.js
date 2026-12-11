@@ -4,6 +4,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import cardHandler from "../api/card.js";
 import profileHandler from "../api/profile.js";
+import compatHandler from "../api/compat.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const root = path.join(__dirname, "..");
@@ -53,6 +54,14 @@ const server = http.createServer(async (req, res) => {
     return;
   }
 
+  if (url.pathname === "/api/compat") {
+    await compatHandler(
+      { method: req.method, url: `/api/compat${url.search}`, headers: req.headers },
+      createRes(res),
+    );
+    return;
+  }
+
   if (url.pathname === "/api/card" || url.pathname.startsWith("/card/")) {
     let search = url.search;
     if (url.pathname.startsWith("/card/")) {
@@ -77,4 +86,5 @@ const server = http.createServer(async (req, res) => {
 server.listen(port, () => {
   console.log(`github-readme-zodiac → http://localhost:${port}`);
   console.log(`Try: http://localhost:${port}/api/card?username=seuthootDev`);
+  console.log(`     http://localhost:${port}/api/compat?user1=seuthootDev&user2=octocat`);
 });

@@ -1,5 +1,9 @@
-import { fetchGitHubProfile } from "../src/lib/github.js";
-import { resolveZodiac } from "../src/lib/zodiac.js";
+import {
+  fetchGitHubProfile,
+  friendlyErrorMessage,
+  normalizeUsername,
+} from "../src/lib/github.js";
+import { resolveZodiac, validateZodiacParams } from "../src/lib/zodiac.js";
 
 export default async function handler(req, res) {
   if (req.method && req.method !== "GET") {
@@ -9,7 +13,7 @@ export default async function handler(req, res) {
 
   try {
     const url = new URL(req.url, `http://${req.headers.host || "localhost"}`);
-    const username = (url.searchParams.get("username") || "").trim();
+    const username = normalizeUsername(url.searchParams.get("username"));
     const birthdate = url.searchParams.get("birthdate") || undefined;
     const sign = url.searchParams.get("sign") || undefined;
 
@@ -18,6 +22,10 @@ export default async function handler(req, res) {
     }
     if (!/^[a-zA-Z0-9-]{1,39}$/.test(username)) {
       return res.status(400).json({ error: "Invalid GitHub username" });
+    }
+    const paramError = validateZodiacParams({ sign, birthdate });
+    if (paramError) {
+      return res.status(400).json({ error: paramError });
     }
 
     const profile = await fetchGitHubProfile(username);
@@ -42,7 +50,8 @@ export default async function handler(req, res) {
       source,
     });
   } catch (err) {
-    const status = err.statusCode || 500;
-    return res.status(status).json({ error: err.message || "Unexpected error" });
+    console.error("Zodiac profile error:", err?.message);
+    const status = err?.statusCode || 500;
+    return res.status(status).json({ error: friendlyErrorMessage(err) });
   }
 }

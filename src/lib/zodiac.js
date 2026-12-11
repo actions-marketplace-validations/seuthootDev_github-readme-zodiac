@@ -15,6 +15,9 @@ const SIGN_ORDER = [
   "sagittarius",
 ];
 
+/** Sign ids in calendar order, for error messages. */
+const SIGN_IDS = [...SIGN_ORDER.slice(3), ...SIGN_ORDER.slice(0, 3)];
+
 /** Rough tropical date ranges (month/day). Capricorn wraps year end. */
 const RANGES = [
   { id: "capricorn", start: [12, 22], end: [1, 19] },
@@ -59,9 +62,18 @@ export function getSignById(id) {
 export function signFromBirthdate(birthdate) {
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(birthdate ?? "");
   if (!match) return null;
+  const year = Number(match[1]);
   const month = Number(match[2]);
   const day = Number(match[3]);
-  if (month < 1 || month > 12 || day < 1 || day > 31) return null;
+  // Round-trip through Date so impossible days (1995-02-31) are rejected
+  const date = new Date(Date.UTC(year, month - 1, day));
+  if (
+    date.getUTCFullYear() !== year ||
+    date.getUTCMonth() !== month - 1 ||
+    date.getUTCDate() !== day
+  ) {
+    return null;
+  }
 
   const range = RANGES.find((r) => inRange(month, day, r.start, r.end));
   return range ? getSignById(range.id) : null;
@@ -81,6 +93,21 @@ export function resolveZodiac({ username, birthdate, sign } = {}) {
   const fromBirth = signFromBirthdate(birthdate);
   if (fromBirth) return { zodiac: fromBirth, source: "birthdate" };
   return { zodiac: signFromUsername(username || "guest"), source: "username" };
+}
+
+/**
+ * Error message for a given-but-invalid sign= or birthdate=, or null if both
+ * are absent or valid. Lets the API reject typos instead of silently falling
+ * back to the username sign.
+ */
+export function validateZodiacParams({ sign, birthdate } = {}) {
+  if (sign && !getSignById(String(sign).toLowerCase())) {
+    return `Unknown sign "${sign}" — use ${SIGN_IDS.join(", ")}`;
+  }
+  if (birthdate && !signFromBirthdate(birthdate)) {
+    return "birthdate must be a real date in YYYY-MM-DD";
+  }
+  return null;
 }
 
 export function seededRandom(seed) {

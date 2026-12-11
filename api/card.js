@@ -1,30 +1,22 @@
-import { fetchGitHubProfile, fetchActivity } from "../src/lib/github.js";
-import { resolveZodiac } from "../src/lib/zodiac.js";
+import {
+  fetchGitHubProfile,
+  fetchActivity,
+  friendlyErrorMessage,
+  normalizeUsername,
+} from "../src/lib/github.js";
+import { resolveZodiac, validateZodiacParams } from "../src/lib/zodiac.js";
 import { calculateStats } from "../src/lib/stats.js";
 import { dailyForecast } from "../src/lib/forecast.js";
 import { renderZodiacCard } from "../src/render/card.js";
 import { mercuryRetrograde } from "../src/lib/retrograde.js";
-
-function sendSvg(res, svg, cacheSeconds = 14400) {
-  res.setHeader("Content-Type", "image/svg+xml; charset=utf-8");
-  res.setHeader(
-    "Cache-Control",
-    `public, max-age=${cacheSeconds}, s-maxage=${cacheSeconds}`,
-  );
-  res.status(200).send(svg);
-}
-
-function sendErrorSvg(res, status, message) {
-  const svg = `<?xml version="1.0" encoding="UTF-8"?>
-<svg width="600" height="300" xmlns="http://www.w3.org/2000/svg">
-  <rect width="600" height="300" rx="16" fill="#141018"/>
-  <text x="40" y="140" fill="#f0a0a0" font-size="20" font-family="Georgia, serif">Zodiac card error</text>
-  <text x="40" y="175" fill="#c8b8c0" font-size="14" font-family="Georgia, serif">${message}</text>
-</svg>`;
-  res.setHeader("Content-Type", "image/svg+xml; charset=utf-8");
-  res.setHeader("Cache-Control", "no-store");
-  res.status(status).send(svg);
-}
+import {
+  parseCacheSeconds,
+  parseWidth,
+  sanitizeText,
+  sendErrorSvg,
+  sendSvg,
+  USERNAME_RE,
+} from "../src/lib/respond.js";
 
 export default async function handler(req, res) {
   if (req.method && req.method !== "GET") {
@@ -34,20 +26,23 @@ export default async function handler(req, res) {
 
   try {
     const url = new URL(req.url, `http://${req.headers.host || "localhost"}`);
-    const username = (url.searchParams.get("username") || "")
-      .trim()
-      .replace(/\.svg$/i, "");
+    const username = normalizeUsername(url.searchParams.get("username"));
     const birthdate = url.searchParams.get("birthdate") || undefined;
     const sign = url.searchParams.get("sign") || undefined;
     const role = sanitizeText(url.searchParams.get("role"), 40);
     const name = sanitizeText(url.searchParams.get("name"), 32);
     const width = parseWidth(url.searchParams.get("width"));
+    const cacheSeconds = parseCacheSeconds(url.searchParams.get("cache_seconds"));
 
     if (!username) {
       return sendErrorSvg(res, 400, "Missing ?username= parameter");
     }
-    if (!/^[a-zA-Z0-9-]{1,39}$/.test(username)) {
+    if (!USERNAME_RE.test(username)) {
       return sendErrorSvg(res, 400, "Invalid GitHub username");
+    }
+    const paramError = validateZodiacParams({ sign, birthdate });
+    if (paramError) {
+      return sendErrorSvg(res, 400, paramError);
     }
 
     const [profile, activity] = await Promise.all([
@@ -77,34 +72,9 @@ export default async function handler(req, res) {
       meta: { source, width, retrograde: mercuryRetrograde() },
     });
 
-    return sendSvg(res, svg);
+    return sendSvg(res, svg, cacheSeconds);
   } catch (err) {
-    const status = err.statusCode || 500;
-    const message = escapeAttr(err.message || "Unexpected error");
-    return sendErrorSvg(res, status, message);
+    console.error("Zodiac card error:", err?.message);
+    return sendErrorSvg(res, err?.statusCode || 500, friendlyErrorMessage(err));
   }
-}
-
-function escapeAttr(str) {
-  return String(str)
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;");
-}
-
-function sanitizeText(value, maxLen) {
-  if (value == null || value === "") return "";
-  return String(value)
-    .replace(/[\u0000-\u001f\u007f]/g, "")
-    .trim()
-    .slice(0, maxLen);
-}
-
-/** Optional ?width=240..900 (default handled in renderer = 360). */
-function parseWidth(value) {
-  if (value == null || value === "") return undefined;
-  const n = Number(value);
-  if (!Number.isFinite(n)) return undefined;
-  return Math.max(240, Math.min(900, Math.round(n)));
 }
